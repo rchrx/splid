@@ -1,3 +1,4 @@
+import { expenseShares, equalSplitLabel, paise } from '../utils/debtSimplification';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { 
@@ -68,32 +69,19 @@ export const AddExpenseModal = ({
       return;
     }
 
-    let finalSplits = {};
-    if (splitType === 'exact') {
-      if (Math.abs(exactSum - numAmount) > 0.05) {
-        setError(`Exact splits total ${formatCurrency(exactSum, currency)}, but bill amount is ${formatCurrency(numAmount, currency)}`);
-        return;
-      }
-      finalSplits = exactSplits;
-    } else if (splitType === 'percentage') {
-      if (Math.abs(pctSum - 100) > 0.5) {
-        setError(`Percentages must add up to 100% (currently ${pctSum.toFixed(1)}%)`);
-        return;
-      }
-      finalSplits = pctSplits;
-    }
-
-    onAddExpense({
-      title: title.trim(),
-      amount: numAmount,
-      category,
-      date,
-      paidById,
-      splitType,
+    const expense = {
+      title: title.trim(), amount: numAmount, category, date, paidById, splitType,
       splitWith: selectedMemberIds,
-      splits: finalSplits,
+      splits: splitType === 'exact' ? exactSplits : splitType === 'percentage' ? pctSplits : {},
       notes: notes.trim(),
-    });
+    };
+    try {
+      expense.splitWith = expenseShares(expense, members).map(share => share.id);
+    } catch (error) {
+      setError(error.message);
+      return;
+    }
+    onAddExpense(expense);
 
     try {
       confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
@@ -102,8 +90,6 @@ export const AddExpenseModal = ({
     if (onNotify) onNotify(`Added "${title}" (${formatCurrency(numAmount, currency)})!`, 'success');
     onClose();
   };
-
-  const perPersonAmount = selectedMemberIds.length > 0 ? numAmount / selectedMemberIds.length : 0;
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-4">
@@ -320,7 +306,7 @@ export const AddExpenseModal = ({
 
                   {numAmount > 0 && selectedMemberIds.length > 0 && (
                     <div className="neu-sunken p-2.5 rounded-xl text-xs font-mono text-teal-600 dark:text-teal-300 text-center">
-                      Each person pays: <strong>{formatCurrency(perPersonAmount, currency)}</strong> ({selectedMemberIds.length} {selectedMemberIds.length === 1 ? 'person' : 'people'})
+                      Split: <strong>{equalSplitLabel(paise(numAmount), selectedMemberIds.length, value => formatCurrency(value, currency))}</strong> ({selectedMemberIds.length} {selectedMemberIds.length === 1 ? 'person' : 'people'})
                     </div>
                   )}
                 </div>
@@ -331,7 +317,7 @@ export const AddExpenseModal = ({
                 <div className="space-y-2 pt-1">
                   <div className="text-[10px] font-mono flex items-center justify-between text-slate-500">
                     <span>Allocated: {formatCurrency(exactSum, currency)}</span>
-                    <span className={Math.abs(exactSum - numAmount) < 0.05 ? 'text-emerald-500 font-bold' : 'text-amber-500 font-bold'}>
+                    <span className={paise(exactSum) === paise(numAmount) ? 'text-emerald-500 font-bold' : 'text-amber-500 font-bold'}>
                       Target: {formatCurrency(numAmount, currency)}
                     </span>
                   </div>
@@ -343,7 +329,7 @@ export const AddExpenseModal = ({
                         <span className="absolute left-2.5 top-1.5 text-xs font-mono text-slate-400">{currencyConfig.symbol}</span>
                         <input
                           type="number"
-                          step="0.01"
+                          min="0" step="0.01"
                           placeholder="0.00"
                           value={exactSplits[m.id] || ''}
                           onChange={(e) => setExactSplits({ ...exactSplits, [m.id]: e.target.value })}
@@ -359,8 +345,8 @@ export const AddExpenseModal = ({
               {splitType === 'percentage' && (
                 <div className="space-y-2 pt-1">
                   <div className="text-[10px] font-mono flex items-center justify-between text-slate-500">
-                    <span>Total %: {pctSum.toFixed(1)}%</span>
-                    <span className={Math.abs(pctSum - 100) < 0.5 ? 'text-emerald-500 font-bold' : 'text-amber-500 font-bold'}>
+                    <span>Total %: {pctSum.toFixed(2)}%</span>
+                    <span className={paise(pctSum) === 10000 ? 'text-emerald-500 font-bold' : 'text-amber-500 font-bold'}>
                       Target: 100%
                     </span>
                   </div>
@@ -371,7 +357,7 @@ export const AddExpenseModal = ({
                       <div className="relative w-28">
                         <input
                           type="number"
-                          step="1"
+                          min="0" max="100" step="0.01"
                           placeholder="0"
                           value={pctSplits[m.id] || ''}
                           onChange={(e) => setPctSplits({ ...pctSplits, [m.id]: e.target.value })}
