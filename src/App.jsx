@@ -1,3 +1,4 @@
+import { memberHasHistory } from './utils/debtSimplification';
 import React, { useState, useCallback } from 'react';
 import { useSplitwise } from './hooks/useSplitwise';
 import { useTheme } from './hooks/useTheme';
@@ -50,12 +51,14 @@ export function App() {
   };
 
   const handleOpenGeneralSettleUp = () => {
+    if (splitState.ledgerError) return addToast(splitState.ledgerError, 'error');
     setSelectedDebtForSettlement(null);
     setSettleUpModalOpen(true);
   };
 
   // PDF Export
   const handleExportPDF = () => {
+    if (splitState.ledgerError) return addToast(splitState.ledgerError, 'error');
     if (!splitState.activeGroup) return;
     try {
       exportGroupReportPDF({
@@ -73,6 +76,7 @@ export function App() {
 
   // WhatsApp / Clipboard Summary Share
   const handleShareSummary = async () => {
+    if (splitState.ledgerError) return addToast(splitState.ledgerError, 'error');
     const grp = splitState.activeGroup;
     if (!grp) return;
 
@@ -93,9 +97,9 @@ export function App() {
     text += `━━━━━━━━━━━━━━━━━━━━━\n`;
     text += `📊 *Member Net Balances:*\n`;
     splitState.balances.forEach((m) => {
-      if (m.net > 0.01) {
+      if (m.net > 0) {
         text += `• ${m.name}: +${formatCurrency(m.net, splitState.currency)} (gets back)\n`;
-      } else if (m.net < -0.01) {
+      } else if (m.net < 0) {
         text += `• ${m.name}: -${formatCurrency(Math.abs(m.net), splitState.currency)} (owes)\n`;
       } else {
         text += `• ${m.name}: Settled\n`;
@@ -136,6 +140,7 @@ export function App() {
             {/* Group Header & Overview Stats */}
             <GroupHeader
               group={splitState.activeGroup}
+              ledgerError={splitState.ledgerError}
               totalSpending={splitState.totalSpending}
               totalSettled={splitState.totalSettled}
               simplifiedDebts={splitState.simplifiedDebts}
@@ -148,12 +153,19 @@ export function App() {
             />
 
             {/* 1. Who Pays Whom (Simplified Settlements) */}
-            <SettlementHub
-              simplifiedDebts={splitState.simplifiedDebts}
-              currency={splitState.currency}
-              onSettleDebt={handleSettleDebtCard}
-              onNotify={addToast}
-            />
+            {splitState.ledgerError ? (
+              <div role="alert" className="max-w-7xl mx-auto p-5 text-amber-700 dark:text-amber-300">
+                <strong>Balances unavailable. </strong>{splitState.ledgerError}
+                <p>Review the expense and payment history. Correct invalid entries before settling or sharing.</p>
+              </div>
+            ) : (
+              <SettlementHub
+                simplifiedDebts={splitState.simplifiedDebts}
+                currency={splitState.currency}
+                onSettleDebt={handleSettleDebtCard}
+                onNotify={addToast}
+              />
+            )}
 
             {/* 2. Group Members & Net Balances */}
             <MembersList
@@ -161,7 +173,12 @@ export function App() {
               balances={splitState.balances}
               currency={splitState.currency}
               onAddMember={splitState.addMember}
-              onRemoveMember={splitState.removeMember}
+              onRemoveMember={(id) => {
+                if (memberHasHistory(splitState.activeGroup, id)) {
+                  return addToast('This member has expense or payment history and cannot be removed.', 'error');
+                }
+                splitState.removeMember(id);
+              }}
               onNotify={addToast}
             />
 

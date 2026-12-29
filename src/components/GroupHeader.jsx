@@ -17,6 +17,7 @@ export const GroupHeader = ({
   totalSpending,
   totalSettled,
   simplifiedDebts = [],
+  ledgerError,
   currency,
   onOpenAddExpense,
   onOpenSettleUp,
@@ -152,10 +153,10 @@ export const GroupHeader = ({
                 </div>
               </div>
               <div className="text-xl sm:text-2xl font-black font-mono text-cyan-600 dark:text-cyan-400">
-                {outstandingDebtsCount} {outstandingDebtsCount === 1 ? 'Transfer' : 'Transfers'}
+                {ledgerError ? 'Review needed' : `${outstandingDebtsCount} ${outstandingDebtsCount === 1 ? 'Transfer' : 'Transfers'}`}
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                Simplified minimum cash flow
+                Suggested payments
               </div>
             </div>
 

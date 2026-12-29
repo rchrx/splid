@@ -44,11 +44,11 @@ export const SettlementHub = ({
             <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white font-sans flex items-center gap-2">
               <span>Who Pays Whom</span>
               <span className="text-[11px] font-mono font-normal text-slate-500 dark:text-slate-400 py-0.5 px-2.5 rounded-full neu-inset">
-                Minimum Cash Flow
+                Net balances
               </span>
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Splid simplifies multiple entangled debts down to the fewest direct payments.
+              These payments clear all outstanding balances.
             </p>
           </div>
         </div>

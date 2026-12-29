@@ -1,3 +1,4 @@
+import { equalSplitLabel, paise } from '../utils/debtSimplification';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import logoImg from '../assets/logo.png';
@@ -105,14 +106,12 @@ export const WelcomeState = ({ onCreateGroup }) => {
   const billNum = Math.max(0, parseFloat(quickBill) || 0);
   const peopleNum = Math.max(1, parseInt(quickPeople, 10) || 1);
   const tipPct = Math.max(0, parseFloat(quickTip) || 0);
-  const tipAmount = (billNum * tipPct) / 100;
-  const totalAmount = billNum + tipAmount;
-  const perPerson = totalAmount / peopleNum;
+  const totalPaise = paise(billNum) + Math.round(paise(billNum) * tipPct / 100);
 
   const faqs = [
     {
       q: 'How does Splid simplify debts?',
-      a: 'Instead of having everyone settle individual IOUs with multiple people, Splid computes each person’s total net balance (what they spent minus what they consumed) and resolves the whole group using the fewest direct transfers possible.',
+      a: 'Instead of having everyone settle individual IOUs with multiple people, Splid computes each person’s total net balance (what they spent minus what they consumed) and resolves the whole group using direct transfers.',
     },
     {
       q: 'Does Splid store my financial data or bank logins?',
@@ -160,7 +159,7 @@ export const WelcomeState = ({ onCreateGroup }) => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-6">
             <div className="neu-flat p-2.5 rounded-2xl text-center">
               <Zap className="w-4 h-4 text-cyan-500 mx-auto mb-1" />
-              <div className="text-[11px] font-bold text-slate-900 dark:text-white">Minimum Cash Flow</div>
+              <div className="text-[11px] font-bold text-slate-900 dark:text-white">Simplified payments</div>
               <div className="text-[9px] text-slate-500 font-mono">Fewer transfers</div>
             </div>
             <div className="neu-flat p-2.5 rounded-2xl text-center">
@@ -509,9 +508,9 @@ export const WelcomeState = ({ onCreateGroup }) => {
                     </div>
 
                     <div className="neu-sunken p-3 rounded-2xl flex items-center justify-between font-mono">
-                      <span className="text-xs text-slate-600 dark:text-slate-300">Each Person Pays:</span>
+                      <span className="text-xs text-slate-600 dark:text-slate-300">Split</span>
                       <span className="text-base font-black text-transparent bg-clip-text bg-gradient-to-r from-teal-500 to-cyan-500">
-                        {formatCurrency(perPerson, 'INR')}
+                        {equalSplitLabel(totalPaise, peopleNum, formatCurrency)}
                       </span>
                     </div>
                   </motion.div>
@@ -540,10 +539,10 @@ export const WelcomeState = ({ onCreateGroup }) => {
                 <Zap className="w-5 h-5" />
               </div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1.5">
-                Greedy Debt Minimizer
+                Simplified payments
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Collapses complex multi-person cross loans into the theoretical minimum number of direct payments.
+                Combines shared expenses into direct payments between members.
               </p>
             </div>
 
@@ -628,10 +627,10 @@ export const WelcomeState = ({ onCreateGroup }) => {
                 03
               </div>
               <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1">
-                Settle in Minimum Steps
+                Settle up
               </h4>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Splid calculates the exact minimal transfers. Share reminders to WhatsApp or export a clean PDF.
+                Splid shows who pays whom. Share reminders to WhatsApp or export a clean PDF.
               </p>
             </div>
           </div>

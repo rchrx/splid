@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { calculateMemberBalances, simplifyDebts, roundToTwo } from '../utils/debtSimplification';
+import { calculateMemberBalances, simplifyDebts, memberHasHistory, paise } from '../utils/debtSimplification';
 
 const STORAGE_KEY_GROUPS = 'splid_custom_groups_v1';
 const STORAGE_KEY_ACTIVE = 'splid_active_group_v1';
@@ -85,29 +85,24 @@ export const useSplitwise = () => {
   }, [activeGroup?.id]);
 
   // Balances & Debt Calculations
-  const balances = useMemo(() => {
-    if (!activeGroup || !activeGroup.members) return [];
-    return calculateMemberBalances(
-      activeGroup.members || [],
-      activeGroup.expenses || [],
-      activeGroup.settlements || []
-    );
+  const { balances, simplifiedDebts, ledgerError } = useMemo(() => {
+    try {
+      const balances = calculateMemberBalances(activeGroup?.members, activeGroup?.expenses, activeGroup?.settlements);
+      return { balances, simplifiedDebts: simplifyDebts(balances) };
+    } catch (error) {
+      return { balances: [], simplifiedDebts: [], ledgerError: error.message };
+    }
   }, [activeGroup]);
-
-  const simplifiedDebts = useMemo(() => {
-    if (!balances.length) return [];
-    return simplifyDebts(balances);
-  }, [balances]);
 
   // Aggregate Stats
   const totalSpending = useMemo(() => {
     if (!activeGroup?.expenses) return 0;
-    return roundToTwo(activeGroup.expenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0));
+    return activeGroup.expenses.reduce((sum, item) => sum + paise(item.amount), 0) / 100;
   }, [activeGroup?.expenses]);
 
   const totalSettled = useMemo(() => {
     if (!activeGroup?.settlements) return 0;
-    return roundToTwo(activeGroup.settlements.reduce((sum, s) => sum + (parseFloat(s.amount) || 0), 0));
+    return activeGroup.settlements.reduce((sum, item) => sum + paise(item.amount), 0) / 100;
   }, [activeGroup?.settlements]);
 
   // Category breakdown for Donut Chart
@@ -116,9 +111,9 @@ export const useSplitwise = () => {
     const map = {};
     activeGroup.expenses.forEach((e) => {
       const cat = e.category || 'general';
-      map[cat] = roundToTwo((map[cat] || 0) + (parseFloat(e.amount) || 0));
+      map[cat] = (map[cat] || 0) + paise(e.amount);
     });
-    return Object.entries(map).map(([category, value]) => ({ category, value }));
+    return Object.entries(map).map(([category, value]) => ({ category, value: value / 100 }));
   }, [activeGroup?.expenses]);
 
   // ACTIONS
@@ -186,6 +181,9 @@ export const useSplitwise = () => {
         return {
           ...g,
           members: [...g.members, newMember],
+          // Older equal splits may implicitly include everyone who was present.
+          expenses: g.expenses.map(e => e.splitWith || (e.splitType && e.splitType !== 'equal')
+            ? e : { ...e, splitWith: g.members.map(m => m.id) }),
         };
       })
     );
@@ -195,16 +193,8 @@ export const useSplitwise = () => {
     setGroups((prev) =>
       prev.map((g) => {
         if (g.id !== activeGroupId) return g;
-        if (g.members.length <= 1) return g;
-        return {
-          ...g,
-          members: g.members.filter((m) => m.id !== memberId),
-          // Filter out of any expenses
-          expenses: g.expenses.map((e) => ({
-            ...e,
-            splitWith: (e.splitWith || []).filter((id) => id !== memberId),
-          })),
-        };
+        if (g.members.length <= 1 || memberHasHistory(g, memberId)) return g;
+        return { ...g, members: g.members.filter(m => m.id !== memberId) };
       })
     );
   }, [activeGroupId]);
@@ -295,6 +285,7 @@ export const useSplitwise = () => {
     setCurrency,
     balances,
     simplifiedDebts,
+    ledgerError,
     totalSpending,
     totalSettled,
     categoryBreakdown,

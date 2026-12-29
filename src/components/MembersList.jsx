@@ -95,8 +95,8 @@ export const MembersList = ({
         {/* Members Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {balances.map((member) => {
-            const isOwed = member.net > 0.01;
-            const owes = member.net < -0.01;
+            const isOwed = member.net > 0;
+            const owes = member.net < 0;
             const isSettled = !isOwed && !owes;
 
             return (
@@ -151,6 +151,12 @@ export const MembersList = ({
                     </span>
                   </div>
                 </div>
+
+                {(member.sent > 0 || member.received > 0) && (
+                  <p className="mb-3 text-xs">
+                    Repayments sent {formatCurrency(member.sent, currency)} · Received {formatCurrency(member.received, currency)}
+                  </p>
+                )}
 
                 {/* Net Balance Status Badge */}
                 <div className="flex items-center justify-between">

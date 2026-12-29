@@ -1,3 +1,4 @@
+import { expenseShares } from '../utils/debtSimplification';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -190,7 +191,14 @@ export const ExpenseList = ({
                 const Icon = categoryObj.icon;
                 const isExpanded = expandedId === expense.id;
                 const payerName = getMemberName(expense.paidById);
-                const splitCount = expense.splitWith?.length || members.length;
+                let shares = [];
+                let issue;
+                try {
+                  shares = expenseShares(expense, members);
+                } catch (error) {
+                  issue = error.message;
+                }
+                const splitCount = shares.length;
 
                 return (
                   <motion.div
@@ -224,7 +232,7 @@ export const ExpenseList = ({
                             <span>•</span>
                             <span className="flex items-center gap-1">
                               <Users className="w-3 h-3" />
-                              <span>Split between {splitCount}</span>
+                              <span>{issue || `Split between ${splitCount}`}</span>
                             </span>
                           </div>
                           {expense.notes && (
@@ -242,7 +250,9 @@ export const ExpenseList = ({
                             {formatCurrency(expense.amount, currency)}
                           </div>
                           <div className="text-[10px] font-mono text-cyan-600 dark:text-cyan-400">
-                            {formatCurrency(expense.amount / Math.max(1, splitCount), currency)} / person
+                            {issue ? 'Check split' : shares.every(s => s.paise === shares[0].paise)
+                              ? `${formatCurrency(shares[0].paise / 100, currency)} / person`
+                              : 'View individual amounts'}
                           </div>
                         </div>
 
@@ -284,18 +294,9 @@ export const ExpenseList = ({
                           </div>
 
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                            {(expense.splitWith || members.map((m) => m.id)).map((memberId) => {
-                              const member = members.find((m) => m.id === memberId);
-                              if (!member) return null;
-                              let share = 0;
-                              if (expense.splitType === 'exact' && expense.splits && expense.splits[memberId]) {
-                                share = parseFloat(expense.splits[memberId]) || 0;
-                              } else if (expense.splitType === 'percentage' && expense.splits && expense.splits[memberId]) {
-                                share = (expense.amount * (parseFloat(expense.splits[memberId]) || 0)) / 100;
-                              } else {
-                                share = expense.amount / (expense.splitWith?.length || members.length);
-                              }
-
+                            {shares.map(({ id: memberId, paise }) => {
+                              const member = members.find(m => m.id === memberId);
+                              const share = paise / 100;
                               return (
                                 <div
                                   key={memberId}

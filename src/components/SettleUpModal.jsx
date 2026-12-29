@@ -1,3 +1,4 @@
+import { validAmount } from '../utils/debtSimplification';
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
@@ -42,11 +43,15 @@ export const SettleUpModal = ({
   const handleSubmit = (e) => {
     e.preventDefault();
     const numAmount = parseFloat(amount) || 0;
+    if (![fromMemberId, toMemberId].every(id => members.some(m => m.id === id))) {
+      setError('Select two group members to record a payment.');
+      return;
+    }
     if (fromMemberId === toMemberId) {
       setError('Payer and recipient cannot be the same person');
       return;
     }
-    if (numAmount <= 0) {
+    if (!validAmount(numAmount)) {
       setError('Please enter a valid settlement amount greater than 0');
       return;
     }
