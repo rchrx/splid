@@ -81,7 +81,7 @@ export const Footer = () => {
             </h4>
             <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
               <li>Tactile Neumorphic Design</li>
-              <li>Minimum Cash Flow Engine</li>
+              <li>Debt simplification</li>
               <li>Custom & Itemized Splits</li>
               <li>INR Rupee Ledger (₹)</li>
               <li>PDF Statement Download</li>
